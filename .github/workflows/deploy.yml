@@ -86,6 +86,21 @@ jobs:
               print('::warning::Snapshot recovery failed:',exc)
           PY
           fi
+      - name: Embed dashboard totals after snapshot recovery
+        run: |
+          python - <<'PYTHON'
+          import html, json
+          from pathlib import Path
+          data = json.loads(Path('public/generated/registry.json').read_text(encoding='utf-8'))
+          summary = dict(status=data.get('status'), generated_at=data.get('generated_at'),
+                         companies=len(data['companies']), vessels=len(data['vessels']))
+          page = Path('public/index.html')
+          source = page.read_text(encoding='utf-8')
+          marker = '<main id="main"'
+          assert source.count(marker) == 1
+          attr = ' data-registry="' + html.escape(json.dumps(summary)) + '"'
+          page.write_text(source.replace(marker, marker + attr), encoding='utf-8')
+          PYTHON
       - name: Security scan before publishing
         run: python scripts/security_audit.py
       - name: Validate public assets and check for private filenames
