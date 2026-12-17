@@ -22,13 +22,14 @@ for (const [lang, labels] of Object.entries(expectations)) {
   const window = {location, scrollTo() {}};
   const hooks = new Map(), nodes = new Map(), store = new Map();
   const answers = new Map();
+  let registryRequests = 0;
   const document = {
     documentElement: {lang},
     querySelector(selector) { return answers.get(selector) || null; },
     querySelectorAll() { return []; },
     addEventListener(type, handler) { hooks.set(type, handler); },
     getElementById(id) {
-      if (!nodes.has(id)) nodes.set(id, {style: {}, classList: {remove() {}}, setAttribute() {}});
+      if (!nodes.has(id)) nodes.set(id, {style: {}, querySelector(selector) { return selector === '[data-registry-loading]' && this.innerHTML?.includes('data-registry-loading') ? {} : null; }, classList: {remove() {}}, setAttribute() {}});
       return nodes.get(id);
     }
   };
@@ -46,7 +47,7 @@ for (const [lang, labels] of Object.entries(expectations)) {
   const ctx = vm.createContext({
     document, window, location, localStorage, URL, URLSearchParams,
     setTimeout() {}, clearTimeout() {},
-    async fetch() {return {ok: true, async json() { return registry; }};}
+    async fetch() {registryRequests += 1; return {ok: true, async json() { return registry; }};}
   });
   for (const file of files) vm.runInContext(load(file), ctx, {filename: file});
   await new Promise(resolve => setImmediate(resolve));
@@ -68,7 +69,10 @@ for (const [lang, labels] of Object.entries(expectations)) {
     }
   }
   assert(main().includes(lang === 'fr' ? 'entreprises dans la base' : labels[1]));
+  assert.equal(registryRequests, 0, 'Homepage must not fetch the full registry');
   assert(show('companies').includes(labels[0]));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(registryRequests, 1, 'Company view fetches the full registry once');
   assert(main().includes('FFPP') && main().includes('Fixture A/S'));
   assert(main().includes('value="Госреестр (первичный список)"'), 'Company filter key must stay stable');
   await change({id: 'cat', value: 'Реестр Mattilsynet'});

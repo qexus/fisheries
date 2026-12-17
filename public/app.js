@@ -31,7 +31,7 @@ const KEYS={companies:'qexus_fish_imported_companies_v1',vessels:'qexus_fish_imp
 function read(k,fallback){try{const v=localStorage.getItem(k);return v?JSON.parse(v):fallback}catch(e){return fallback}}
 function save(k,value){try{localStorage.setItem(k,JSON.stringify(value));return true}catch(e){toast('Браузер не сохранил данные. Сделай резервную копию JSON.');return false}}
 let imported=read(KEYS.companies,[]), importedVessels=read(KEYS.vessels,[]), status=read(KEYS.statuses,{}), lessons=read(KEYS.lessons,{}), checks=read(KEYS.checks,{});
-let publicCompanies=[], publicVessels=[], registryMeta=JSON.parse(document.getElementById('main').dataset.registry || 'null') || {status:'unavailable'};
+let publicCompanies=[], publicVessels=[], registryMeta=JSON.parse(document.getElementById('main')?.dataset?.registry || 'null') || {status:'unavailable'};
 let registryRequest, registrySettled=false;
 const needsRegistry=()=>['companies','fleets','import'].includes(state.view);
 // Network data are public registry records, never recruitment offers. Personal statuses remain local.
